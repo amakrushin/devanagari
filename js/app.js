@@ -5,7 +5,7 @@ import * as stats from './stats.js';
 import * as audio from './audio.js';
 import {COURSES, exportCourseId, recallModeLabel, resolveCourse} from './courses.js';
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const course = resolveCourse(typeof window !== 'undefined' ? window.COURSE : undefined);
 const PROGRESS_KEY = course.progressKey;
 
@@ -144,8 +144,11 @@ function renderHome() {
                 sound.click();
                 state.progress.selectedGroup = group.id;
                 saveProgress();
-                renderHome();
+                // Not a re-render: the row must survive for a double click.
+                list.querySelector('.selected')?.classList.remove('selected');
+                row.classList.add('selected');
             });
+            row.addEventListener('dblclick', startSession);
         }
         list.append(row);
     });
@@ -358,6 +361,7 @@ function showWord(word) {
 }
 
 function showQuestion(item) {
+    audio.preload(item.slug);
     const c = state.bySlug.get(item.slug);
     const options = sched.shuffle([c.slug, ...sched.pickDistractors(state.data, state.progress, c.slug)]);
     const {stage, actions} = clearQuizZones();
@@ -392,10 +396,14 @@ function recordAnswer(item, correct) {
 
 function answer(item, chosen, buttons) {
     const correct = chosen === item.slug;
-    if (correct)
-        sound.correct();
-    else
-        sound.wrong();
+    // The clip replaces the chime: the colors already say right or wrong.
+    const spoken = audio.playClip(item.slug);
+    if (!spoken) {
+        if (correct)
+            sound.correct();
+        else
+            sound.wrong();
+    }
     for (const btn of buttons.values())
         btn.disabled = true;
     buttons.get(item.slug).classList.add('correct');
@@ -406,7 +414,7 @@ function answer(item, chosen, buttons) {
     setTimeout(() => {
         state.pos += 1;
         step();
-    }, correct ? 800 : 1700);
+    }, correct && !spoken ? 800 : 1700);
 }
 
 function showSummary() {

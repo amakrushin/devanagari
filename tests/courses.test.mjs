@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {COURSES, DEFAULT_COURSE, exportCourseId, recallModeLabel, resolveCourse}
     from '../js/courses.js';
 
@@ -68,10 +69,19 @@ test('AudioBlocksNameAVoiceAndADirectory', () => {
     assert.equal(new Set(dirs).size, dirs.length);
 });
 
-test('OnlyDevanagariAndRussianHaveAudio', () => {
+test('EveryCourseHasItsVoice', () => {
     assert.equal(COURSES.devanagari.audio.lang, 'ne');
     assert.equal(COURSES.russian.audio.lang, 'ru');
-    assert.equal(COURSES.hebrew.audio, undefined);
+    assert.equal(COURSES.hebrew.audio.lang, 'iw');
+});
+
+test('ServiceWorkerCachesTheClipsOfEveryCourse', async () => {
+    const worker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+    const dirs = /AUDIO_DIRS = \[(.*?)\]/s.exec(worker)[1];
+    for (const {audio} of Object.values(COURSES)) {
+        assert.ok(worker.includes(`'./${audio.dir}manifest.json'`), `${audio.dir} manifest`);
+        assert.ok(dirs.includes(`'./${audio.dir}'`), `${audio.dir} clips`);
+    }
 });
 
 test('RecallModeLabelIsUnchangedForDevanagari', () => {

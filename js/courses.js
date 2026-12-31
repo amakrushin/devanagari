@@ -42,6 +42,8 @@ export const COURSES = {
         language: 'Hebrew',
         flag: '🇮🇱',
         rtl: true,
+        // gTTS knows Hebrew by its older language code.
+        audio: {lang: 'iw', dir: 'audio/hebrew/'},
     },
 };
 

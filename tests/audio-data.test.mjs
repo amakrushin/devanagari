@@ -14,8 +14,8 @@ const courses = await Promise.all(Object.values(COURSES).filter(c => c.audio).ma
     return {id: course.id, dir, manifest, slugs};
 }));
 
-test('AudibleCoursesAreDevanagariAndRussian', () => {
-    assert.deepEqual(courses.map(c => c.id).sort(), ['devanagari', 'russian']);
+test('EveryCourseIsAudible', () => {
+    assert.deepEqual(courses.map(c => c.id).sort(), ['devanagari', 'hebrew', 'russian']);
 });
 
 for (const {id, dir, manifest, slugs} of courses) {

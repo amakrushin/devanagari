@@ -280,12 +280,12 @@ const phraseGroups = TOPICS.map(topic => ({
 }));
 
 const groups = [
-    {id: 'characters', label: characters.label, chars: baseChars},
+    {id: 'characters', label: characters.label, audio: true, chars: baseChars},
     {id: 'combos', label: 'Combinations', chars: combos},
     {id: 'conjuncts', label: 'Compounds', chars: conjuncts},
     {id: 'words', label: 'Words', quiz: 'recall', chars: wordChars},
-    {id: 'digits', label: digits.label, chars: digits.chars},
-    ...phraseGroups,
+    {id: 'digits', label: digits.label, audio: true, chars: digits.chars},
+    ...phraseGroups.map(g => ({...g, audio: true})),
 ];
 
 // Idempotency: keep only the hand-written confusables (both slugs in the
@@ -331,6 +331,8 @@ function groupBlock(group) {
         `            "label": ${JSON.stringify(group.label)}`];
     if (group.quiz !== undefined)
         head.push(`            "quiz": ${JSON.stringify(group.quiz)}`);
+    if (group.audio)
+        head.push('            "audio": true');
     return `        {\n${head.join(',\n')},\n            "chars": [\n`
         + group.chars.map(charLine).join(',\n')
         + '\n            ]\n        }';

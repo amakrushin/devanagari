@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'devanagari-v0.7.0';
+const CACHE_VERSION = 'devanagari-v0.8.0';
 // Clips are immutable per slug and heavy, so they live in their own cache
 // that survives shell version bumps.
 const AUDIO_CACHE = 'devanagari-audio-v2';
@@ -24,6 +24,7 @@ const SHELL = [
     './hebrew-words.json',
     './audio/devanagari/manifest.json',
     './audio/russian/manifest.json',
+    './audio/hebrew/manifest.json',
     './manifest.webmanifest',
     './manifest-russian.webmanifest',
     './manifest-hebrew.webmanifest',
@@ -37,7 +38,7 @@ const SHELL = [
 
 // Best-effort: a failed clip download never fails the install and is healed
 // by the runtime caching below on the next online playback.
-const AUDIO_DIRS = ['./audio/devanagari/', './audio/russian/'];
+const AUDIO_DIRS = ['./audio/devanagari/', './audio/russian/', './audio/hebrew/'];
 
 async function prefetchAudio() {
     const cache = await caches.open(AUDIO_CACHE);

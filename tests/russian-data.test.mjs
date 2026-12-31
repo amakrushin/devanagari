@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {buildCodepointMap, decomposeWord} from '../js/words.js';
+import {findMirrorProblem} from './phrase-mirror.mjs';
 
 const data = JSON.parse(await readFile(new URL('../russian.json', import.meta.url), 'utf8'));
 const dict = JSON.parse(await readFile(new URL('../russian-words.json', import.meta.url), 'utf8'));
@@ -9,19 +10,28 @@ const chars = data.groups.flatMap(g => g.chars);
 const bySlug = new Map(chars.map(c => [c.slug, c]));
 const group = id => data.groups.find(g => g.id === id);
 const letterGroups = ['vowels', 'consonants1', 'consonants2', 'consonants3', 'signs'];
-const phraseGroups = ['greetings', 'basics', 'shopping', 'directions', 'questions'];
+const phraseGroups = ['greetings', 'basics', 'shopping', 'time', 'directions', 'transport', 'food',
+    'smalltalk', 'questions', 'grammar', 'artschool'];
 const letters = letterGroups.flatMap(id => group(id).chars);
 const phrases = phraseGroups.flatMap(id => group(id).chars);
 const nonPhrases = chars.filter(c => !phrases.includes(c));
 const devanagari = JSON.parse(await readFile(new URL('../characters.json', import.meta.url), 'utf8'));
 const map = buildCodepointMap(data.groups);
+const substitutions = {
+    nepali: 'russian',
+    nepal: 'russia',
+    kathmandu: 'moscow',
+    ratnapark: 'the center',
+    'dal bhat': 'borscht',
+    momos: 'pelmeni',
+};
 
 const NBSP = ' ';
 const ALPHABET = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
 
 test('HasLettersThenWordsThenPhraseTopics', () => {
     assert.equal(data.version, 1);
-    assert.deepEqual(data.groups.map(g => g.id), [...letterGroups, 'ruwords', ...phraseGroups]);
+    assert.deepEqual(data.groups.map(g => g.id), [...letterGroups, 'ruwords', 'numbers', ...phraseGroups]);
 });
 
 test('CoversAllThirtyThreeLettersExactlyOnce', () => {
@@ -87,15 +97,14 @@ test('PhraseGroupsMirrorTheDevanagariTopics', () => {
         assert.equal(g.quiz, 'recall', `${id} must be a recall group`);
         assert.equal(g.audio, true, `${id} must be audible`);
         assert.equal(g.label, source.label, `${id} label`);
-        assert.equal(g.chars.length, source.chars.length, `${id} size`);
-        g.chars.forEach((c, i) => {
-            assert.equal(c.note, source.chars[i].note.replace('nepali', 'russian'), `${c.glyph} note`);
-            assert.match(c.glyph, /^[А-ЯЁ][а-яё-]*( [а-яё-]+)*[.?]$/, `phrase shape of ${c.glyph}`);
+        assert.equal(findMirrorProblem(source.chars, g.chars, substitutions), null, id);
+        for (const c of g.chars) {
+            assert.match(c.glyph, /^[А-ЯЁ][а-яё-]*( [А-ЯЁ]?[а-яё-]+)*[.?]$/, `phrase shape of ${c.glyph}`);
             assert.ok(c.glyph.includes(' '), `${c.glyph} must be multi-word`);
             assert.equal(c.glyph.endsWith('?'), c.roman.endsWith('?'), `question mark of ${c.glyph}`);
             assert.match(c.slug, /^p[a-z]+$/, `slug of ${c.glyph}`);
             assert.equal(c.glyph, c.glyph.normalize('NFC'), `${c.glyph} must be NFC`);
-        });
+        }
     }
 });
 
@@ -127,12 +136,24 @@ test('ConfusablePairsReferenceExistingSlugs', () => {
 test('RecallWordsCarryMeaningsAndDecompose', () => {
     const words = group('ruwords');
     assert.equal(words.quiz, 'recall');
-    assert.ok(words.chars.length >= 30);
+    assert.equal(words.chars.length, 100);
     for (const c of words.chars) {
         assert.match(c.glyph, /^[а-яё]+$/, `word shape of ${c.glyph}`);
         assert.ok(c.note && c.note === c.note.toLowerCase(), `meaning for ${c.glyph}`);
         assert.ok(decomposeWord(c.glyph, map), `${c.glyph} must decompose`);
     }
+});
+
+test('NumbersCountFromZeroToTen', () => {
+    const numbers = group('numbers');
+    assert.equal(numbers.quiz, 'recall');
+    assert.deepEqual(numbers.chars.map(c => c.note), ['zero', 'one', 'two', 'three', 'four',
+        'five', 'six', 'seven', 'eight', 'nine', 'ten']);
+    numbers.chars.forEach((c, i) => {
+        assert.equal(c.slug, `n${i}`);
+        assert.match(c.glyph, /^[а-яё]+$/, `number shape of ${c.glyph}`);
+        assert.ok(decomposeWord(c.glyph, map), `${c.glyph} must decompose`);
+    });
 });
 
 test('CodepointMapCoversBothCases', () => {
@@ -146,7 +167,7 @@ test('CodepointMapCoversBothCases', () => {
 
 test('DailyWordsAreWellFormedAndDecompose', () => {
     assert.equal(dict.version, 1);
-    assert.ok(dict.words.length >= 30);
+    assert.equal(dict.words.length, 40);
     assert.equal(new Set(dict.words.map(w => w.d)).size, dict.words.length);
     const recall = new Set(group('ruwords').chars.map(c => c.glyph));
     for (const w of dict.words) {

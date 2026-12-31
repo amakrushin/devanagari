@@ -4,6 +4,7 @@
         {
             "id": "characters",
             "label": "Characters",
+            "audio": true,
             "chars": [
                 {"glyph": "अ", "roman": "a", "slug": "a"},
                 {"glyph": "आ", "roman": "ā", "slug": "aa"},
@@ -617,6 +618,7 @@
         {
             "id": "digits",
             "label": "Digits",
+            "audio": true,
             "chars": [
                 {"glyph": "०", "roman": "0 · shunya", "slug": "d0", "tts": "शून्य"},
                 {"glyph": "१", "roman": "1 · ek", "slug": "d1", "tts": "एक"},
